@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Wie ist meine IP-Adresse? – IP-Check, Standort & System-Infos</title>
-  <meta name="description" content="Finde sofort deine öffentliche IP-Adresse, deinen ungefähren Standort, deinen Internetanbieter sowie Infos zu deinem PC (CPU, RAM, Grafikkarte) heraus.">
+  <title>Wie ist meine IP-Adresse? – IPv4, IPv6, Standort & Speedtest</title>
+  <meta name="description" content="Finde sofort deine öffentliche IPv4- und IPv6-Adresse, deinen ungefähren Standort, deinen Internetanbieter und teste deine Download-Geschwindigkeit.">
   <link
     rel="stylesheet"
     href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
@@ -33,25 +33,46 @@
       border-radius: 10px;
       padding: 25px;
       text-align: center;
-      margin: 20px 0 30px 0;
+      margin: 20px 0 25px 0;
+    }
+    .ip-split-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 15px;
+      margin: 12px 0 18px 0;
+    }
+    .ip-card {
+      background: #fff;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 16px;
+      text-align: center;
     }
     .ip-address {
-      font-size: 2rem;
+      font-size: 1.35rem;
       font-weight: bold;
       color: #1e40af;
-      margin: 10px 0;
+      margin: 8px 0 12px 0;
       word-break: break-all;
+      min-height: 2.2rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
     button {
       background: #2563eb;
       color: #fff;
       border: none;
-      padding: 10px 20px;
+      padding: 8px 16px;
       border-radius: 6px;
       cursor: pointer;
-      font-size: 1rem;
+      font-size: 0.95rem;
     }
     button:hover { background: #1d4ed8; }
+    button:disabled {
+      background: #94a3b8;
+      cursor: not-allowed;
+    }
     .details-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -84,24 +105,45 @@
       color: #64748b;
       margin-top: 8px;
     }
-    .system-box {
+    .speedtest-box {
       background: #f8fafc;
       border: 1px solid #cbd5e1;
       border-radius: 10px;
       padding: 20px;
-      margin: 25px 0 35px 0;
+      margin: 0 0 35px 0;
+      text-align: center;
     }
-    .system-box h2 {
+    .speedtest-box h2 {
       margin-top: 0;
       font-size: 1.25rem;
     }
-    h1, h2 { color: #0f172a; }
-    .note {
-      font-size: 0.82rem;
-      color: #64748b;
-      margin-top: 12px;
-      margin-bottom: 0;
+    .speed-value {
+      font-size: 1.6rem;
+      font-weight: bold;
+      color: #0f172a;
     }
+    .speed-status {
+      font-size: 0.88rem;
+      color: #64748b;
+      margin: 12px 0 16px 0;
+      min-height: 1.4rem;
+    }
+    .progress-bar-bg {
+      width: 100%;
+      max-width: 400px;
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      margin: 0 auto 16px auto;
+      overflow: hidden;
+    }
+    .progress-bar-fill {
+      width: 0%;
+      height: 100%;
+      background: #2563eb;
+      transition: width 0.2s ease;
+    }
+    h1, h2 { color: #0f172a; }
     footer {
       margin-top: 40px;
       padding-top: 20px;
@@ -116,12 +158,23 @@
 
 <div class="container">
   <h1>Wie ist meine IP-Adresse?</h1>
-  <p>Hier siehst du sofort deine aktuell sichtbare öffentliche IP-Adresse, deinen ungefähren Standort sowie technische Informationen zu deinem PC und Browser.</p>
+  <p>Hier siehst du – sofern von deinem Anschluss unterstützt – deine öffentliche IPv4- und IPv6-Adresse getrennt, deinen ungefähren Standort sowie einen schnellen Download-Speedtest.</p>
 
   <div class="ip-box">
-    <div class="detail-label">Deine öffentliche IP-Adresse:</div>
-    <div class="ip-address" id="ip">Wird ermittelt...</div>
-    <button type="button" onclick="copyIP()">IP kopieren</button>
+    <div class="detail-label">Deine öffentlichen IP-Adressen:</div>
+
+    <div class="ip-split-grid">
+      <div class="ip-card">
+        <div class="detail-label">IPv4-Adresse</div>
+        <div class="ip-address" id="ipv4">Wird ermittelt...</div>
+        <button type="button" id="copy-ipv4-btn" onclick="copyIP('ipv4')" disabled>IPv4 kopieren</button>
+      </div>
+      <div class="ip-card">
+        <div class="detail-label">IPv6-Adresse</div>
+        <div class="ip-address" id="ipv6">Wird ermittelt...</div>
+        <button type="button" id="copy-ipv6-btn" onclick="copyIP('ipv6')" disabled>IPv6 kopieren</button>
+      </div>
+    </div>
 
     <div class="details-grid">
       <div class="detail-item">
@@ -141,36 +194,25 @@
     </div>
   </div>
 
-  <!-- PC- & System-Komponenten -->
-  <div class="system-box">
-    <h2>Deine PC- & System-Komponenten (aus Browser ausgelesen)</h2>
-    <div class="details-grid">
+  <!-- Neuer Bereich: Speedtest -->
+  <div class="speedtest-box">
+    <h2>Internet-Speedtest (Download & Ping)</h2>
+    <div class="details-grid" style="text-align: center; margin-top: 12px;">
       <div class="detail-item">
-        <div class="detail-label">Grafikkarte (GPU)</div>
-        <div class="detail-value" id="gpu">Wird ermittelt...</div>
+        <div class="detail-label">Download-Geschwindigkeit</div>
+        <div class="speed-value" id="speed-download">– Mbit/s</div>
       </div>
       <div class="detail-item">
-        <div class="detail-label">Prozessor-Kerne (CPU)</div>
-        <div class="detail-value" id="cpu">Wird ermittelt...</div>
-      </div>
-      <div class="detail-item">
-        <div class="detail-label">Arbeitsspeicher (RAM)</div>
-        <div class="detail-value" id="ram">Wird ermittelt...</div>
-      </div>
-      <div class="detail-item">
-        <div class="detail-label">Bildschirmauflösung & Farbtiefe</div>
-        <div class="detail-value" id="screen">Wird ermittelt...</div>
-      </div>
-      <div class="detail-item">
-        <div class="detail-label">Betriebssystem & Plattform</div>
-        <div class="detail-value" id="os">Wird ermittelt...</div>
-      </div>
-      <div class="detail-item">
-        <div class="detail-label">Browser & Sprache</div>
-        <div class="detail-value" id="browser">Wird ermittelt...</div>
+        <div class="detail-label">Latenz (ca. Ping)</div>
+        <div class="speed-value" id="speed-ping">– ms</div>
       </div>
     </div>
-    <p class="note">Hinweis: Moderne Browser schränken genaue Hardware-Daten (wie exakte RAM- oder CPU-Modellbezeichnungen) aus Datenschutzgründen teilweise ein. Diese Werte werden lokal in deinem Browser ermittelt und nicht an externe Server gesendet.</p>
+
+    <div class="speed-status" id="speed-status">Klicke auf „Speedtest starten“, um deine aktuelle Download-Rate zu messen (ca. 10 MB Testdaten).</div>
+    <div class="progress-bar-bg">
+      <div class="progress-bar-fill" id="speed-progress"></div>
+    </div>
+    <button type="button" id="start-speedtest-btn" onclick="runSpeedtest()">Speedtest starten</button>
   </div>
 
   <!-- Erklärtexte für Google AdSense -->
@@ -197,52 +239,38 @@
   crossorigin=""
 ></script>
 <script>
-  // 1. CPU-Kerne auslesen
-  const cores = navigator.hardwareConcurrency;
-  document.getElementById('cpu').textContent = cores ? cores + ' logische Kerne' : 'Vom Browser blockiert';
-
-  // 2. RAM auslesen (ungefährer Wert in GB, z. B. in Chrome/Edge)
-  const mem = navigator.deviceMemory;
-  document.getElementById('ram').textContent = mem ? 'ca. ' + mem + ' GB (oder mehr)' : 'Vom Browser nicht freigegeben';
-
-  // 3. Grafikkarte (GPU) über WebGL auslesen
-  function getGPUInfo() {
-    try {
-      const canvas = document.createElement('canvas');
-      const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
-      if (!gl) return 'Nicht verfügbar';
-      const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
-      if (debugInfo) {
-        return gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL);
-      }
-      return gl.getParameter(gl.RENDERER);
-    } catch (e) {
-      return 'Nicht ermittelbar';
-    }
-  }
-  document.getElementById('gpu').textContent = getGPUInfo();
-
-  // 4. Bildschirmauflösung, Skalierung & Farbtiefe
-  const dpr = window.devicePixelRatio || 1;
-  document.getElementById('screen').textContent =
-    window.screen.width + ' × ' + window.screen.height + ' px (' +
-    window.screen.colorDepth + ' Bit, ' + dpr + 'x)';
-
-  // 5. Betriebssystem & Plattform
-  document.getElementById('os').textContent = navigator.platform || 'Unbekannt';
-
-  // 6. Browser & Sprache
-  let browserName = 'Sonstiger Browser';
-  const ua = navigator.userAgent;
-  if (ua.includes('Edg')) browserName = 'Microsoft Edge';
-  else if (ua.includes('Chrome')) browserName = 'Google Chrome';
-  else if (ua.includes('Firefox')) browserName = 'Mozilla Firefox';
-  else if (ua.includes('Safari')) browserName = 'Apple Safari';
-  document.getElementById('browser').textContent = browserName + ' (' + (navigator.language || 'de') + ')';
-
-  // 7. OpenStreetMap-Karte initialisieren
   let map = null;
   let marker = null;
+
+  function isValidIPv4(ip) {
+    return /^(?:\d{1,3}\.){3}\d{1,3}$/.test(ip);
+  }
+
+  function isValidIPv6(ip) {
+    return ip.includes(':');
+  }
+
+  function setIPDisplay(elementId, buttonId, value, fallbackText) {
+    const el = document.getElementById(elementId);
+    const btn = document.getElementById(buttonId);
+    if (value) {
+      el.textContent = value;
+      btn.disabled = false;
+    } else {
+      el.textContent = fallbackText;
+      btn.disabled = true;
+    }
+  }
+
+  function fetchTextIP(url) {
+    return fetch(url, { cache: 'no-store' })
+      .then((res) => {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.text();
+      })
+      .then((text) => text.trim())
+      .catch(() => null);
+  }
 
   function renderMap(lat, lon, labelText) {
     const statusEl = document.getElementById('map-status');
@@ -267,14 +295,34 @@
     statusEl.textContent = 'Koordinaten (ca.): ' + lat.toFixed(2) + ', ' + lon.toFixed(2);
   }
 
-  // 8. IP & Standort über kostenlose API abrufen
+  // 1. IPv4 und IPv6 parallel abfragen
+  Promise.all([
+    fetchTextIP('https://api4.ipify.org'),
+    fetchTextIP('https://api6.ipify.org')
+  ]).then(([v4, v6]) => {
+    const validV4 = v4 && isValidIPv4(v4) ? v4 : null;
+    const validV6 = v6 && isValidIPv6(v6) ? v6 : null;
+
+    setIPDisplay('ipv4', 'copy-ipv4-btn', validV4, 'Nicht verfügbar / kein IPv4');
+    setIPDisplay('ipv6', 'copy-ipv6-btn', validV6, 'Nicht verfügbar / kein IPv6');
+  });
+
+  // 2. Standort, ISP & ggf. Fallback-IP über ipapi.co abrufen
   fetch('https://ipapi.co/json/')
-    .then(response => response.json())
-    .then(data => {
-      document.getElementById('ip').textContent = data.ip || 'Nicht verfügbar';
+    .then((response) => response.json())
+    .then((data) => {
       const locationText = (data.city || 'Unbekannt') + (data.country_name ? ', ' + data.country_name : '');
       document.getElementById('location').textContent = locationText;
       document.getElementById('isp').textContent = data.org || 'Unbekannt';
+
+      const v4El = document.getElementById('ipv4');
+      const v6El = document.getElementById('ipv6');
+      if (data.ip && isValidIPv4(data.ip) && v4El.disabled) {
+        setIPDisplay('ipv4', 'copy-ipv4-btn', data.ip, 'Nicht verfügbar');
+      }
+      if (data.ip && isValidIPv6(data.ip) && v6El.disabled) {
+        setIPDisplay('ipv6', 'copy-ipv6-btn', data.ip, 'Nicht verfügbar');
+      }
 
       if (typeof data.latitude === 'number' && typeof data.longitude === 'number') {
         renderMap(data.latitude, data.longitude, 'Ungefährer Standort: ' + locationText);
@@ -283,15 +331,64 @@
       }
     })
     .catch(() => {
-      document.getElementById('ip').textContent = 'Fehler beim Laden (evtl. AdBlocker aktiv?)';
+      document.getElementById('location').textContent = 'Fehler beim Laden (evtl. AdBlocker aktiv?)';
+      document.getElementById('isp').textContent = 'Unbekannt';
       document.getElementById('map-status').textContent = 'Standortkarte konnte nicht geladen werden.';
     });
 
-  function copyIP() {
-    const ipText = document.getElementById('ip').textContent;
+  function copyIP(elementId) {
+    const ipText = document.getElementById(elementId).textContent;
+    if (!ipText || ipText.startsWith('Nicht verfügbar') || ipText.startsWith('Wird ermittelt')) return;
     navigator.clipboard.writeText(ipText).then(() => {
       alert('IP-Adresse kopiert: ' + ipText);
     });
+  }
+
+  // 3. Einfacher Browser-Speedtest (Ping + Download über Cloudflare Testendpunkt)
+  async function runSpeedtest() {
+    const btn = document.getElementById('start-speedtest-btn');
+    const dlEl = document.getElementById('speed-download');
+    const pingEl = document.getElementById('speed-ping');
+    const statusEl = document.getElementById('speed-status');
+    const progressEl = document.getElementById('speed-progress');
+
+    btn.disabled = true;
+    btn.textContent = 'Test läuft...';
+    dlEl.textContent = '– Mbit/s';
+    pingEl.textContent = '– ms';
+    progressEl.style.width = '15%';
+    statusEl.textContent = 'Messe Latenz (Ping)...';
+
+    try {
+      // Schritt A: Latenz messen (winzige 0-Byte-Anfrage)
+      const pingStart = performance.now();
+      await fetch('https://speed.cloudflare.com/__down?bytes=0&t=' + Date.now(), { cache: 'no-store' });
+      const pingMs = Math.round(performance.now() - pingStart);
+      pingEl.textContent = pingMs + ' ms';
+      progressEl.style.width = '35%';
+
+      // Schritt B: Download-Geschwindigkeit messen (10 MB)
+      const testBytes = 10000000;
+      statusEl.textContent = 'Lade 10 MB Testdaten herunter...';
+      const dlStart = performance.now();
+      const response = await fetch('https://speed.cloudflare.com/__down?bytes=' + testBytes + '&t=' + Date.now(), { cache: 'no-store' });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      const buffer = await response.arrayBuffer();
+      const durationSec = (performance.now() - dlStart) / 1000;
+
+      const bitsLoaded = buffer.byteLength * 8;
+      const mbps = (bitsLoaded / durationSec) / 1000000;
+
+      progressEl.style.width = '100%';
+      dlEl.textContent = mbps.toFixed(1) + ' Mbit/s';
+      statusEl.textContent = 'Messung abgeschlossen (' + durationSec.toFixed(2) + ' Sekunden für ' + (buffer.byteLength / 1000000).toFixed(1) + ' MB).';
+    } catch (err) {
+      progressEl.style.width = '0%';
+      statusEl.textContent = 'Speedtest fehlgeschlagen (evtl. blockiert ein AdBlocker den Testserver).';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Erneut testen';
+    }
   }
 </script>
 
