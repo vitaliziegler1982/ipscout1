@@ -3,8 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Wie ist meine IP-Adresse? – Kostenloser IP-Check & Standort</title>
-  <meta name="description" content="Finde sofort deine öffentliche IP-Adresse, deinen ungefähren Standort und deinen Internetanbieter heraus.">
+  <title>Wie ist meine IP-Adresse? – IP-Check, Standort & System-Infos</title>
+  <meta name="description" content="Finde sofort deine öffentliche IP-Adresse, deinen ungefähren Standort, deinen Internetanbieter sowie Infos zu deinem PC (CPU, RAM, Grafikkarte) heraus.">
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+  >
   <style>
     body {
       font-family: system-ui, -apple-system, sans-serif;
@@ -49,7 +54,7 @@
     button:hover { background: #1d4ed8; }
     .details-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: 15px;
       margin-top: 20px;
       text-align: left;
@@ -61,8 +66,42 @@
       border: 1px solid #e2e8f0;
     }
     .detail-label { font-size: 0.85rem; color: #64748b; }
-    .detail-value { font-weight: 600; }
+    .detail-value { font-weight: 600; word-break: break-word; }
+    .map-wrapper {
+      margin-top: 20px;
+      text-align: left;
+    }
+    #map {
+      width: 100%;
+      height: 280px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      overflow: hidden;
+      background: #e2e8f0;
+    }
+    .map-status {
+      font-size: 0.82rem;
+      color: #64748b;
+      margin-top: 8px;
+    }
+    .system-box {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 20px;
+      margin: 25px 0 35px 0;
+    }
+    .system-box h2 {
+      margin-top: 0;
+      font-size: 1.25rem;
+    }
     h1, h2 { color: #0f172a; }
+    .note {
+      font-size: 0.82rem;
+      color: #64748b;
+      margin-top: 12px;
+      margin-bottom: 0;
+    }
     footer {
       margin-top: 40px;
       padding-top: 20px;
@@ -77,12 +116,12 @@
 
 <div class="container">
   <h1>Wie ist meine IP-Adresse?</h1>
-  <p>Hier siehst du sofort deine aktuell sichtbare öffentliche IP-Adresse sowie deinen ungefähren Standort und deinen Internetanbieter.</p>
+  <p>Hier siehst du sofort deine aktuell sichtbare öffentliche IP-Adresse, deinen ungefähren Standort sowie technische Informationen zu deinem PC und Browser.</p>
 
   <div class="ip-box">
     <div class="detail-label">Deine öffentliche IP-Adresse:</div>
     <div class="ip-address" id="ip">Wird ermittelt...</div>
-    <button onclick="copyIP()">IP kopieren</button>
+    <button type="button" onclick="copyIP()">IP kopieren</button>
 
     <div class="details-grid">
       <div class="detail-item">
@@ -93,18 +132,48 @@
         <div class="detail-label">Internetanbieter (ISP)</div>
         <div class="detail-value" id="isp">Lädt...</div>
       </div>
-      <div class="detail-item">
-        <div class="detail-label">Browser / System</div>
-        <div class="detail-value" id="browser">Lädt...</div>
-      </div>
-      <div class="detail-item">
-        <div class="detail-label">Bildschirmauflösung</div>
-        <div class="detail-value" id="screen">Lädt...</div>
-      </div>
+    </div>
+
+    <div class="map-wrapper">
+      <div class="detail-label" style="margin-bottom: 6px;">Ungefährer Standort auf OpenStreetMap</div>
+      <div id="map" aria-label="Interaktive OpenStreetMap-Karte zum ungefähren Standort"></div>
+      <div class="map-status" id="map-status">Karte wird vorbereitet...</div>
     </div>
   </div>
 
-  <!-- Hier Platz für Erklärtexte (wichtig für Google AdSense!) -->
+  <!-- PC- & System-Komponenten -->
+  <div class="system-box">
+    <h2>Deine PC- & System-Komponenten (aus Browser ausgelesen)</h2>
+    <div class="details-grid">
+      <div class="detail-item">
+        <div class="detail-label">Grafikkarte (GPU)</div>
+        <div class="detail-value" id="gpu">Wird ermittelt...</div>
+      </div>
+      <div class="detail-item">
+        <div class="detail-label">Prozessor-Kerne (CPU)</div>
+        <div class="detail-value" id="cpu">Wird ermittelt...</div>
+      </div>
+      <div class="detail-item">
+        <div class="detail-label">Arbeitsspeicher (RAM)</div>
+        <div class="detail-value" id="ram">Wird ermittelt...</div>
+      </div>
+      <div class="detail-item">
+        <div class="detail-label">Bildschirmauflösung & Farbtiefe</div>
+        <div class="detail-value" id="screen">Wird ermittelt...</div>
+      </div>
+      <div class="detail-item">
+        <div class="detail-label">Betriebssystem & Plattform</div>
+        <div class="detail-value" id="os">Wird ermittelt...</div>
+      </div>
+      <div class="detail-item">
+        <div class="detail-label">Browser & Sprache</div>
+        <div class="detail-value" id="browser">Wird ermittelt...</div>
+      </div>
+    </div>
+    <p class="note">Hinweis: Moderne Browser schränken genaue Hardware-Daten (wie exakte RAM- oder CPU-Modellbezeichnungen) aus Datenschutzgründen teilweise ein. Diese Werte werden lokal in deinem Browser ermittelt und nicht an externe Server gesendet.</p>
+  </div>
+
+  <!-- Erklärtexte für Google AdSense -->
   <h2>Was ist eine IP-Adresse?</h2>
   <p>Eine IP-Adresse (Internet Protocol Address) ist so etwas wie die digitale Postanschrift deines Internetanschlusses. Jedes Mal, wenn du eine Website aufrufst, sendet dein Gerät eine Anfrage an den Server dieser Website. Damit die Website weiß, wohin sie die Daten zurückschicken muss, benötigt sie deine IP-Adresse.</p>
 
@@ -123,21 +192,99 @@
   </footer>
 </div>
 
+<script
+  src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+  crossorigin=""
+></script>
 <script>
-  // Browser-Infos direkt auslesen
-  document.getElementById('screen').textContent = window.screen.width + ' × ' + window.screen.height + ' px';
-  document.getElementById('browser').textContent = navigator.platform + ' / ' + (navigator.userAgent.includes('Chrome') ? 'Chrome' : navigator.userAgent.includes('Firefox') ? 'Firefox' : navigator.userAgent.includes('Safari') ? 'Safari' : 'Sonstiger');
+  // 1. CPU-Kerne auslesen
+  const cores = navigator.hardwareConcurrency;
+  document.getElementById('cpu').textContent = cores ? cores + ' logische Kerne' : 'Vom Browser blockiert';
 
-  // IP & Standort über kostenlose API abrufen
+  // 2. RAM auslesen (ungefährer Wert in GB, z. B. in Chrome/Edge)
+  const mem = navigator.deviceMemory;
+  document.getElementById('ram').textContent = mem ? 'ca. ' + mem + ' GB (oder mehr)' : 'Vom Browser nicht freigegeben';
+
+  // 3. Grafikkarte (GPU) über WebGL auslesen
+  function getGPUInfo() {
+    try {
+      const canvas = document.createElement('canvas');
+      const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+      if (!gl) return 'Nicht verfügbar';
+      const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
+      if (debugInfo) {
+        return gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL);
+      }
+      return gl.getParameter(gl.RENDERER);
+    } catch (e) {
+      return 'Nicht ermittelbar';
+    }
+  }
+  document.getElementById('gpu').textContent = getGPUInfo();
+
+  // 4. Bildschirmauflösung, Skalierung & Farbtiefe
+  const dpr = window.devicePixelRatio || 1;
+  document.getElementById('screen').textContent =
+    window.screen.width + ' × ' + window.screen.height + ' px (' +
+    window.screen.colorDepth + ' Bit, ' + dpr + 'x)';
+
+  // 5. Betriebssystem & Plattform
+  document.getElementById('os').textContent = navigator.platform || 'Unbekannt';
+
+  // 6. Browser & Sprache
+  let browserName = 'Sonstiger Browser';
+  const ua = navigator.userAgent;
+  if (ua.includes('Edg')) browserName = 'Microsoft Edge';
+  else if (ua.includes('Chrome')) browserName = 'Google Chrome';
+  else if (ua.includes('Firefox')) browserName = 'Mozilla Firefox';
+  else if (ua.includes('Safari')) browserName = 'Apple Safari';
+  document.getElementById('browser').textContent = browserName + ' (' + (navigator.language || 'de') + ')';
+
+  // 7. OpenStreetMap-Karte initialisieren
+  let map = null;
+  let marker = null;
+
+  function renderMap(lat, lon, labelText) {
+    const statusEl = document.getElementById('map-status');
+    if (typeof L === 'undefined') {
+      statusEl.textContent = 'Karte konnte nicht geladen werden (Leaflet nicht verfügbar).';
+      return;
+    }
+
+    if (!map) {
+      map = L.map('map').setView([lat, lon], 10);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende'
+      }).addTo(map);
+      marker = L.marker([lat, lon]).addTo(map);
+    } else {
+      map.setView([lat, lon], 10);
+      marker.setLatLng([lat, lon]);
+    }
+
+    marker.bindPopup(labelText).openPopup();
+    statusEl.textContent = 'Koordinaten (ca.): ' + lat.toFixed(2) + ', ' + lon.toFixed(2);
+  }
+
+  // 8. IP & Standort über kostenlose API abrufen
   fetch('https://ipapi.co/json/')
     .then(response => response.json())
     .then(data => {
       document.getElementById('ip').textContent = data.ip || 'Nicht verfügbar';
-      document.getElementById('location').textContent = (data.city || 'Unbekannt') + ', ' + (data.country_name || '');
+      const locationText = (data.city || 'Unbekannt') + (data.country_name ? ', ' + data.country_name : '');
+      document.getElementById('location').textContent = locationText;
       document.getElementById('isp').textContent = data.org || 'Unbekannt';
+
+      if (typeof data.latitude === 'number' && typeof data.longitude === 'number') {
+        renderMap(data.latitude, data.longitude, 'Ungefährer Standort: ' + locationText);
+      } else {
+        document.getElementById('map-status').textContent = 'Keine Standortkoordinaten von der API erhalten.';
+      }
     })
     .catch(() => {
       document.getElementById('ip').textContent = 'Fehler beim Laden (evtl. AdBlocker aktiv?)';
+      document.getElementById('map-status').textContent = 'Standortkarte konnte nicht geladen werden.';
     });
 
   function copyIP() {
