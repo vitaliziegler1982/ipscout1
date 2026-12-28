@@ -367,9 +367,9 @@
       pingEl.textContent = pingMs + ' ms';
       progressEl.style.width = '35%';
 
-      // Schritt B: Download-Geschwindigkeit messen (10 MB)
-      const testBytes = 10000000;
-      statusEl.textContent = 'Lade 10 MB Testdaten herunter...';
+      // Schritt B: Download-Geschwindigkeit messen (100 MB)
+      const testBytes = 100000000;
+      statusEl.textContent = 'Lade 100 MB Testdaten herunter...';
       const dlStart = performance.now();
       const response = await fetch('https://speed.cloudflare.com/__down?bytes=' + testBytes + '&t=' + Date.now(), { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP ' + response.status);
