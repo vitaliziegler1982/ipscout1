@@ -3,13 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Wie ist meine IP-Adresse? – IPv4, IPv6, Standort & Speedtest</title>
-  <meta name="description" content="Finde sofort deine öffentliche IPv4- und IPv6-Adresse, deinen ungefähren Standort, deinen Internetanbieter und teste deine Download-Geschwindigkeit.">
-  <link
-    rel="stylesheet"
-    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-    crossorigin=""
-  >
+  <title>Wie ist meine IP-Adresse? – IPv4, IPv6, Browser-Infos & Speedtest</title>
+  <meta name="description" content="Finde sofort deine öffentliche IPv4- und IPv6-Adresse, welche Informationen dein Browser preisgibt und teste deine Download-Geschwindigkeit.">
   <style>
     body {
       font-family: system-ui, -apple-system, sans-serif;
@@ -39,7 +34,7 @@
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
       gap: 15px;
-      margin: 12px 0 18px 0;
+      margin: 12px 0 8px 0;
     }
     .ip-card {
       background: #fff;
@@ -73,11 +68,17 @@
       background: #94a3b8;
       cursor: not-allowed;
     }
+    .copy-feedback {
+      font-size: 0.82rem;
+      color: #1e40af;
+      min-height: 1.2rem;
+      margin-top: 8px;
+    }
     .details-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: 15px;
-      margin-top: 20px;
+      margin-top: 16px;
       text-align: left;
     }
     .detail-item {
@@ -86,36 +87,27 @@
       border-radius: 6px;
       border: 1px solid #e2e8f0;
     }
+    .detail-item--wide {
+      grid-column: 1 / -1;
+    }
     .detail-label { font-size: 0.85rem; color: #64748b; }
     .detail-value { font-weight: 600; word-break: break-word; }
-    .map-wrapper {
-      margin-top: 20px;
-      text-align: left;
-    }
-    #map {
-      width: 100%;
-      height: 280px;
-      border-radius: 8px;
-      border: 1px solid #cbd5e1;
-      overflow: hidden;
-      background: #e2e8f0;
-    }
-    .map-status {
-      font-size: 0.82rem;
-      color: #64748b;
-      margin-top: 8px;
-    }
+    .browser-box,
     .speedtest-box {
       background: #f8fafc;
       border: 1px solid #cbd5e1;
       border-radius: 10px;
       padding: 20px;
-      margin: 0 0 35px 0;
-      text-align: center;
+      margin: 0 0 25px 0;
     }
+    .browser-box h2,
     .speedtest-box h2 {
       margin-top: 0;
       font-size: 1.25rem;
+    }
+    .speedtest-box {
+      text-align: center;
+      margin-bottom: 35px;
     }
     .speed-value {
       font-size: 1.6rem;
@@ -143,6 +135,12 @@
       background: #2563eb;
       transition: width 0.2s ease;
     }
+    .note {
+      font-size: 0.82rem;
+      color: #64748b;
+      margin-top: 12px;
+      margin-bottom: 0;
+    }
     h1, h2 { color: #0f172a; }
     footer {
       margin-top: 40px;
@@ -158,7 +156,7 @@
 
 <div class="container">
   <h1>Wie ist meine IP-Adresse?</h1>
-  <p>Hier siehst du – sofern von deinem Anschluss unterstützt – deine öffentliche IPv4- und IPv6-Adresse getrennt, deinen ungefähren Standort sowie einen schnellen Download-Speedtest.</p>
+  <p>Hier siehst du – sofern von deinem Anschluss unterstützt – deine öffentliche IPv4- und IPv6-Adresse getrennt, welche Daten dein Browser im Alltag preisgibt sowie einen schnellen Download-Speedtest.</p>
 
   <div class="ip-box">
     <div class="detail-label">Deine öffentlichen IP-Adressen:</div>
@@ -167,34 +165,54 @@
       <div class="ip-card">
         <div class="detail-label">IPv4-Adresse</div>
         <div class="ip-address" id="ipv4">Wird ermittelt...</div>
-        <button type="button" id="copy-ipv4-btn" onclick="copyIP('ipv4')" disabled>IPv4 kopieren</button>
+        <button type="button" id="copy-ipv4-btn" onclick="copyIP('ipv4', 'copy-ipv4-btn')" disabled>IPv4 kopieren</button>
       </div>
       <div class="ip-card">
         <div class="detail-label">IPv6-Adresse</div>
         <div class="ip-address" id="ipv6">Wird ermittelt...</div>
-        <button type="button" id="copy-ipv6-btn" onclick="copyIP('ipv6')" disabled>IPv6 kopieren</button>
+        <button type="button" id="copy-ipv6-btn" onclick="copyIP('ipv6', 'copy-ipv6-btn')" disabled>IPv6 kopieren</button>
       </div>
     </div>
-
-    <div class="details-grid">
-      <div class="detail-item">
-        <div class="detail-label">Ungefährer Standort</div>
-        <div class="detail-value" id="location">Lädt...</div>
-      </div>
-      <div class="detail-item">
-        <div class="detail-label">Internetanbieter (ISP)</div>
-        <div class="detail-value" id="isp">Lädt...</div>
-      </div>
-    </div>
-
-    <div class="map-wrapper">
-      <div class="detail-label" style="margin-bottom: 6px;">Ungefährer Standort auf OpenStreetMap</div>
-      <div id="map" aria-label="Interaktive OpenStreetMap-Karte zum ungefähren Standort"></div>
-      <div class="map-status" id="map-status">Karte wird vorbereitet...</div>
-    </div>
+    <div class="copy-feedback" id="copy-feedback" role="status" aria-live="polite"></div>
   </div>
 
-  <!-- Neuer Bereich: Speedtest -->
+  <!-- Browser- & Geräteinformationen -->
+  <div class="browser-box">
+    <h2>Browser- & Geräteinformationen</h2>
+    <div class="details-grid">
+      <div class="detail-item">
+        <div class="detail-label">Browser & Sprache</div>
+        <div class="detail-value" id="browser-info">Wird ermittelt...</div>
+      </div>
+      <div class="detail-item">
+        <div class="detail-label">Plattform & Touch</div>
+        <div class="detail-value" id="platform-info">Wird ermittelt...</div>
+      </div>
+      <div class="detail-item">
+        <div class="detail-label">Bildschirm & Skalierung</div>
+        <div class="detail-value" id="screen-info">Wird ermittelt...</div>
+      </div>
+      <div class="detail-item">
+        <div class="detail-label">Sichtbarer Bereich (Viewport)</div>
+        <div class="detail-value" id="viewport-info">Wird ermittelt...</div>
+      </div>
+      <div class="detail-item">
+        <div class="detail-label">Zeitzone</div>
+        <div class="detail-value" id="timezone-info">Wird ermittelt...</div>
+      </div>
+      <div class="detail-item">
+        <div class="detail-label">Cookies, DNT & Verbindung</div>
+        <div class="detail-value" id="privacy-conn-info">Wird ermittelt...</div>
+      </div>
+      <div class="detail-item detail-item--wide">
+        <div class="detail-label">User-Agent-Zeichenkette</div>
+        <div class="detail-value" id="user-agent-info">Wird ermittelt...</div>
+      </div>
+    </div>
+    <p class="note">Diese Werte werden lokal in deinem Browser ausgelesen und nicht an einen eigenen Server gespeichert. Je nach Browser und Datenschutz-Einstellungen können einzelne Felder fehlen.</p>
+  </div>
+
+  <!-- Speedtest -->
   <div class="speedtest-box">
     <h2>Internet-Speedtest (Download & Ping)</h2>
     <div class="details-grid" style="text-align: center; margin-top: 12px;">
@@ -222,8 +240,8 @@
   <h2>Unterschied zwischen IPv4 und IPv6</h2>
   <p>Ältere <strong>IPv4-Adressen</strong> bestehen aus vier Zahlenblöcken, getrennt durch Punkte (z. B. <code>192.0.2.1</code>). Da es weltweit immer mehr Geräte gibt, werden diese Adressen knapp. Deshalb kommt zunehmend das neuere <strong>IPv6-Format</strong> zum Einsatz, das deutlich länger ist und auch Buchstaben sowie Doppelpunkte enthält.</p>
 
-  <h2>Wie genau ist der angezeigte Standort?</h2>
-  <p>Der über deine IP-Adresse ermittelte Standort entspricht fast nie deiner genauen Wohnadresse. Er zeigt lediglich den Standort des nächsten Einwahlknotens deines Internetanbieters an. Manchmal liegt dieser in deiner eigenen Stadt, manchmal aber auch in einer größeren Nachbarstadt.</p>
+  <h2>Warum gibt der Browser überhaupt Infos preis?</h2>
+  <p>Angaben wie Sprache, Bildschirmgröße oder Zeitzone helfen Websites dabei, Texte zu übersetzen, Layouts anzupassen und Uhrzeiten richtig darzustellen. In der Summe können diese Merkmale jedoch zu einem Wiedererkennungsmerkmal (Browser-Fingerprinting) beitragen.</p>
 
   <h2>Wie kann ich meine IP-Adresse schützen?</h2>
   <p>Deine öffentliche IP-Adresse ist für jede Website sichtbar, die du besuchst. Wenn du mehr Privatsphäre möchtest, kannst du ein VPN (Virtual Private Network) nutzen. Dieses leitet deinen Datenverkehr über einen anderen Server um, sodass Websites nur die IP-Adresse des VPN-Anbieters sehen.</p>
@@ -234,14 +252,7 @@
   </footer>
 </div>
 
-<script
-  src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-  crossorigin=""
-></script>
 <script>
-  let map = null;
-  let marker = null;
-
   function isValidIPv4(ip) {
     return /^(?:\d{1,3}\.){3}\d{1,3}$/.test(ip);
   }
@@ -272,28 +283,67 @@
       .catch(() => null);
   }
 
-  function renderMap(lat, lon, labelText) {
-    const statusEl = document.getElementById('map-status');
-    if (typeof L === 'undefined') {
-      statusEl.textContent = 'Karte konnte nicht geladen werden (Leaflet nicht verfügbar).';
-      return;
-    }
-
-    if (!map) {
-      map = L.map('map').setView([lat, lon], 10);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19,
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende'
-      }).addTo(map);
-      marker = L.marker([lat, lon]).addTo(map);
-    } else {
-      map.setView([lat, lon], 10);
-      marker.setLatLng([lat, lon]);
-    }
-
-    marker.bindPopup(labelText).openPopup();
-    statusEl.textContent = 'Koordinaten (ca.): ' + lat.toFixed(2) + ', ' + lon.toFixed(2);
+  function detectBrowserName(ua) {
+    if (ua.includes('Edg/')) return 'Microsoft Edge';
+    if (ua.includes('OPR/') || ua.includes('Opera')) return 'Opera';
+    if (ua.includes('Firefox/')) return 'Mozilla Firefox';
+    if (ua.includes('Chrome/') && !ua.includes('Chromium')) return 'Google Chrome';
+    if (ua.includes('Safari/') && !ua.includes('Chrome')) return 'Apple Safari';
+    return 'Sonstiger Browser';
   }
+
+  function populateBrowserInfo() {
+    const ua = navigator.userAgent || '';
+    const browserName = detectBrowserName(ua);
+    const langs = Array.isArray(navigator.languages) && navigator.languages.length
+      ? navigator.languages.join(', ')
+      : (navigator.language || 'unbekannt');
+
+    document.getElementById('browser-info').textContent = browserName + ' (' + langs + ')';
+
+    const platform = (navigator.userAgentData && navigator.userAgentData.platform)
+      || navigator.platform
+      || 'Unbekannt';
+    const touchPoints = typeof navigator.maxTouchPoints === 'number'
+      ? navigator.maxTouchPoints + ' Touch-Punkte'
+      : 'unbekannt';
+    document.getElementById('platform-info').textContent = platform + ' · ' + touchPoints;
+
+    const dpr = window.devicePixelRatio || 1;
+    document.getElementById('screen-info').textContent =
+      window.screen.width + ' × ' + window.screen.height + ' px · ' +
+      window.screen.colorDepth + ' Bit · ' + dpr + 'x';
+
+    document.getElementById('viewport-info').textContent =
+      window.innerWidth + ' × ' + window.innerHeight + ' px';
+
+    let tz = 'Unbekannt';
+    try {
+      tz = Intl.DateTimeFormat().resolvedOptions().timeZone || tz;
+    } catch (_) {}
+    const offsetMin = -new Date().getTimezoneOffset();
+    const sign = offsetMin >= 0 ? '+' : '-';
+    const absMin = Math.abs(offsetMin);
+    const utcLabel = 'UTC' + sign + String(Math.floor(absMin / 60)).padStart(2, '0') +
+      (absMin % 60 ? ':' + String(absMin % 60).padStart(2, '0') : '');
+    document.getElementById('timezone-info').textContent = tz + ' (' + utcLabel + ')';
+
+    const cookies = navigator.cookieEnabled ? 'Cookies: an' : 'Cookies: aus';
+    const dnt = navigator.doNotTrack === '1' ? 'DNT: aktiv' : 'DNT: aus/nicht gesetzt';
+    const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    const connText = conn && conn.effectiveType
+      ? 'Netz: ' + conn.effectiveType + (conn.downlink ? ' (~' + conn.downlink + ' Mbit/s)' : '')
+      : 'Netz: k. A.';
+    document.getElementById('privacy-conn-info').textContent = cookies + ' · ' + dnt + ' · ' + connText;
+
+    document.getElementById('user-agent-info').textContent = ua || 'Nicht verfügbar';
+  }
+
+  populateBrowserInfo();
+  window.addEventListener('resize', () => {
+    document.getElementById('viewport-info').textContent =
+      window.innerWidth + ' × ' + window.innerHeight + ' px';
+  });
 
   // 1. IPv4 und IPv6 parallel abfragen
   Promise.all([
@@ -307,44 +357,32 @@
     setIPDisplay('ipv6', 'copy-ipv6-btn', validV6, 'Nicht verfügbar / kein IPv6');
   });
 
-  // 2. Standort, ISP & ggf. Fallback-IP über ipapi.co abrufen
-  fetch('https://ipapi.co/json/')
-    .then((response) => response.json())
-    .then((data) => {
-      const locationText = (data.city || 'Unbekannt') + (data.country_name ? ', ' + data.country_name : '');
-      document.getElementById('location').textContent = locationText;
-      document.getElementById('isp').textContent = data.org || 'Unbekannt';
-
-      const v4El = document.getElementById('ipv4');
-      const v6El = document.getElementById('ipv6');
-      if (data.ip && isValidIPv4(data.ip) && v4El.disabled) {
-        setIPDisplay('ipv4', 'copy-ipv4-btn', data.ip, 'Nicht verfügbar');
-      }
-      if (data.ip && isValidIPv6(data.ip) && v6El.disabled) {
-        setIPDisplay('ipv6', 'copy-ipv6-btn', data.ip, 'Nicht verfügbar');
-      }
-
-      if (typeof data.latitude === 'number' && typeof data.longitude === 'number') {
-        renderMap(data.latitude, data.longitude, 'Ungefährer Standort: ' + locationText);
-      } else {
-        document.getElementById('map-status').textContent = 'Keine Standortkoordinaten von der API erhalten.';
-      }
-    })
-    .catch(() => {
-      document.getElementById('location').textContent = 'Fehler beim Laden (evtl. AdBlocker aktiv?)';
-      document.getElementById('isp').textContent = 'Unbekannt';
-      document.getElementById('map-status').textContent = 'Standortkarte konnte nicht geladen werden.';
-    });
-
-  function copyIP(elementId) {
+  function copyIP(elementId, buttonId) {
     const ipText = document.getElementById(elementId).textContent;
+    const btn = document.getElementById(buttonId);
+    const feedback = document.getElementById('copy-feedback');
     if (!ipText || ipText.startsWith('Nicht verfügbar') || ipText.startsWith('Wird ermittelt')) return;
-    navigator.clipboard.writeText(ipText).then(() => {
-      alert('IP-Adresse kopiert: ' + ipText);
-    });
+
+    const showCopied = () => {
+      const original = btn.textContent;
+      btn.textContent = 'Kopiert!';
+      feedback.textContent = ipText + ' in die Zwischenablage kopiert.';
+      setTimeout(() => {
+        btn.textContent = original;
+        feedback.textContent = '';
+      }, 2000);
+    };
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(ipText).then(showCopied).catch(() => {
+        feedback.textContent = 'Kopieren blockiert – bitte manuell markieren.';
+      });
+    } else {
+      feedback.textContent = 'Zwischenablage nicht verfügbar – bitte manuell markieren.';
+    }
   }
 
-  // 3. Einfacher Browser-Speedtest (Ping + Download über Cloudflare Testendpunkt)
+  // 2. Einfacher Browser-Speedtest (Ping + Download über Cloudflare Testendpunkt)
   async function runSpeedtest() {
     const btn = document.getElementById('start-speedtest-btn');
     const dlEl = document.getElementById('speed-download');
@@ -360,16 +398,14 @@
     statusEl.textContent = 'Messe Latenz (Ping)...';
 
     try {
-      // Schritt A: Latenz messen (winzige 0-Byte-Anfrage)
       const pingStart = performance.now();
       await fetch('https://speed.cloudflare.com/__down?bytes=0&t=' + Date.now(), { cache: 'no-store' });
       const pingMs = Math.round(performance.now() - pingStart);
       pingEl.textContent = pingMs + ' ms';
       progressEl.style.width = '35%';
 
-      // Schritt B: Download-Geschwindigkeit messen (100 MB)
-      const testBytes = 100000000;
-      statusEl.textContent = 'Lade 100 MB Testdaten herunter...';
+      const testBytes = 10000000;
+      statusEl.textContent = 'Lade 10 MB Testdaten herunter...';
       const dlStart = performance.now();
       const response = await fetch('https://speed.cloudflare.com/__down?bytes=' + testBytes + '&t=' + Date.now(), { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP ' + response.status);
